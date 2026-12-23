@@ -57,8 +57,8 @@ def get_llm_client(model: str | None = None, json_model: bool = False):
         api_key=lm_config.api_key,
         model_kwargs=model_kwargs,
         extra_body=_extra_body(),
-        timeout=120,
-        max_retries=3,
+        timeout=lm_config.timeout,
+        max_retries=lm_config.max_retries,
     )
     _llm_client_cache[key] = client
     return client
@@ -89,8 +89,8 @@ def get_vl_client():
         base_url=lm_config.vl_base_url,
         api_key=lm_config.vl_api_key,
         extra_body=_extra_body(),
-        timeout=120,
-        max_retries=3,
+        timeout=lm_config.timeout,
+        max_retries=lm_config.max_retries,
     )
     _llm_client_cache[key] = client
     return client
@@ -126,6 +126,14 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _is_json_mode_unsupported(exc: Exception) -> bool:
+    """只有服务端明确不支持 response_format（一般是 400）时，才值得换普通模式重试。"""
+    code = getattr(exc, "status_code", None)
+    if code is None:
+        return "response_format" in str(exc) or "json_object" in str(exc)
+    return code in (400, 404, 415, 422)
+
+
 def invoke_json(
     messages: Any,
     model: Optional[str] = None,
@@ -143,6 +151,10 @@ def invoke_json(
         if parsed is not None:
             return parsed
     except Exception as exc:  # noqa: BLE001 - 需要兜底到普通模式
+        if not _is_json_mode_unsupported(exc):
+            # 超时、鉴权失败、余额不足等换一种模式也会失败，直接返回兜底结果，避免再等一轮超时
+            logger.error("模型 JSON 调用失败：%s", exc)
+            return fallback if fallback is not None else {}
         logger.warning("JSON 模式调用失败，改用普通模式重试：%s", exc)
 
     try:
