@@ -8,7 +8,7 @@ from processor.query_processor.state import QueryGraphState
 from utils.llm_utils import get_llm_client
 from utils.minio_utils import rewrite_minio_url
 from utils.history_store import save_chat_message
-from utils.evidence_guard import citations_from_docs, evidence_is_weak, REFUSAL_TEXT
+from utils.evidence_guard import citations_from_docs, evidence_is_weak, select_citations, REFUSAL_TEXT
 from utils.llm_errors import EMPTY_ANSWER_TEXT, friendly_llm_error
 from utils.sse_utils import push_to_session, SSEEvent
 from utils.task_utils import set_task_result, add_done_task
@@ -83,10 +83,10 @@ class NodeAnswerOutput(NodeBase):
         # 又把重排结果补成引用，导致拒答下面仍显示资料来源。
         if state.get("refused") or state.get("answer_failed"):
             citations = []
-        elif "citations" in state:
-            citations = state.get("citations") or []
         else:
-            citations = citations_from_docs(state.get("reranked_docs") or [])
+            # 只展示回答真正依据的来源：回答标注了 [n] 就只留这些编号，没标注时按重排分阈值筛。
+            # 流式 final 事件和 Java 保存的历史消息都取这里的结果，两条路径一致。
+            citations = select_citations(state.get("answer") or "", state.get("reranked_docs") or [])
         state["citations"] = citations
 
         # 非流式：把图片列表存进任务结果，方便前端一次性取回

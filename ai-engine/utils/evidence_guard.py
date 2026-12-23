@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Dict, List
 
 REFUSAL_TEXT = "根据当前知识库中的资料，没有找到足够依据回答这个问题。请换一种问法，或补充相关文档后再试。"
@@ -50,3 +51,40 @@ def citations_from_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             }
         )
     return citations
+
+
+# 回答里的引用标注：[1]、[1][2]、[1,2]，以及全角写法［1］、【1】
+_MARK_RE = re.compile(r"[\[［【]\s*(\d{1,2}(?:\s*[,，、]\s*\d{1,2})*)\s*[\]］】]")
+
+
+def cited_indexes(answer: str) -> List[int]:
+    """按出现顺序返回回答中标注的资料编号（去重）。"""
+    found: List[int] = []
+    for m in _MARK_RE.finditer(answer or ""):
+        for part in re.split(r"[,，、]", m.group(1)):
+            n = int(part.strip())
+            if n not in found:
+                found.append(n)
+    return found
+
+
+def select_citations(answer: str, docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """决定回答下方展示哪些引用。
+
+    提示词里每条参考资料前都有编号 [1]、[2]……，citations_from_docs 的 index 与之一致。
+    规则：
+    1. 回答里标注了 [n]：只保留被标注的资料，编号保持不变，顺序按编号从小到大。
+       标注了不存在的编号（例如只有 3 条资料却写了 [5]）时忽略该编号。
+    2. 回答里一个 [n] 都没有：保留重排分不低于拒答阈值 REFUSAL_MIN_SCORE 的资料，
+       同样保持原编号；如果都低于阈值，只保留排在第一位的资料，避免引用列表为空。
+    """
+    citations = citations_from_docs(docs)
+    if not citations:
+        return []
+    marked = cited_indexes(answer)
+    if marked:
+        by_index = {c["index"]: c for c in citations}
+        return [by_index[i] for i in sorted(marked) if i in by_index]
+    threshold = min_score()
+    kept = [c for c in citations if float(c.get("score") or 0.0) >= threshold]
+    return kept or citations[:1]
