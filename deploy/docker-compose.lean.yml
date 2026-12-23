@@ -72,6 +72,19 @@ services:
       HYDE_MODE: ${HYDE_MODE:-auto}
       WEB_SEARCH_ENABLED: "0"
       SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      # 可选：大模型与向量/重排分开配置。例如大模型用 DeepSeek，向量和重排仍用硅基流动。
+      # 设置了 LLM_API_KEY 后，大模型不会再回退使用 SILICONFLOW_API_KEY。
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      ITEM_MODEL: ${ITEM_MODEL:-}
+      LLM_THINKING_STYLE: ${LLM_THINKING_STYLE:-auto}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      RERANK_API_BASE: ${RERANK_API_BASE:-}
+      RERANK_API_KEY: ${RERANK_API_KEY:-}
+      REFUSAL_MIN_SCORE: ${REFUSAL_MIN_SCORE:-}
       DATA_BASED_ROOT_DIR: /data/output
       EUREKA_URL: http://backend:8080/eureka
       RAG_HOST: rag

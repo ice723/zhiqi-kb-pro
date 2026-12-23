@@ -86,6 +86,26 @@ docker compose --env-file .env up -d --build
 
 把 `INFERENCE_BACKEND` 改成 `siliconflow` 并填写 Key 后，重新创建 `rag` 容器。
 
+### 大模型改用 DeepSeek
+
+DeepSeek 提供 OpenAI 兼容的对话接口，但不提供向量和重排模型。所以接入 DeepSeek 时，向量和重排要另外配置：`INFERENCE_BACKEND=siliconflow` 加硅基流动 Key，或者本地部署的向量/重排服务。
+
+```bash
+INFERENCE_BACKEND=siliconflow
+EMBEDDING_API_KEY=        # 硅基流动 Key，只用于向量
+RERANK_API_KEY=          # 硅基流动 Key，只用于重排
+
+LLM_API_BASE=https://api.deepseek.com
+LLM_API_KEY=             # DeepSeek Key
+LLM_MODEL=deepseek-flash
+ITEM_MODEL=deepseek-flash
+```
+
+- 思考模式默认关闭。DeepSeek 的关闭写法是 `thinking: {type: disabled}`，和硅基流动的 `enable_thinking` 不同；程序按 `LLM_API_BASE` 的域名自动选择。经过本地代理或网关转发时域名识别不到，需要设 `LLM_THINKING_STYLE=deepseek`。
+- `LLM_MAX_TOKENS` 限制单次输出长度，`LLM_TIMEOUT` 是单次请求超时秒数（默认 60）。
+- 大模型超时、返回空内容、Key 错误（401）、余额不足（402）时，页面会显示对应的中文提示。
+- 拒答阈值：非 mock 后端默认 `REFUSAL_MIN_SCORE=0.15`，比较的是重排最高分。
+
 ## 主流程
 
 1. 登录
