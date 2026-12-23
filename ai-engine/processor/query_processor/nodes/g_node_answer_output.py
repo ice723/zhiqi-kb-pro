@@ -9,6 +9,7 @@ from utils.llm_utils import get_llm_client
 from utils.minio_utils import rewrite_minio_url
 from utils.history_store import save_chat_message
 from utils.evidence_guard import citations_from_docs, evidence_is_weak, REFUSAL_TEXT
+from utils.llm_errors import EMPTY_ANSWER_TEXT, friendly_llm_error
 from utils.sse_utils import push_to_session, SSEEvent
 from utils.task_utils import set_task_result, add_done_task
 
@@ -63,7 +64,14 @@ class NodeAnswerOutput(NodeBase):
             rewrite_minio_url(url)
             for url in self._extract_images_from_docs(state.get("reranked_docs") or [])
         ]
-        citations = state.get("citations") or citations_from_docs(state.get("reranked_docs") or [])
+        # 拒答或生成失败时引用必须为空。原来用 or 判断，空列表会被当成"没有引用"，
+        # 又把重排结果补成引用，导致拒答下面仍显示资料来源。
+        if state.get("refused") or state.get("answer_failed"):
+            citations = []
+        elif "citations" in state:
+            citations = state.get("citations") or []
+        else:
+            citations = citations_from_docs(state.get("reranked_docs") or [])
         state["citations"] = citations
 
         # 非流式：把图片列表存进任务结果，方便前端一次性取回
@@ -247,12 +255,22 @@ class NodeAnswerOutput(NodeBase):
                         push_to_session(session_id, SSEEvent.DELTA, {"delta": delta})
 
                 print(f"流式输出完成，总长度: {len(final_text)}")
+                if not final_text.strip():
+                    # 模型正常结束但没有内容（例如输出被截断），给用户明确提示
+                    final_text = EMPTY_ANSWER_TEXT
+                    state["answer_failed"] = True
+                    push_to_session(session_id, SSEEvent.DELTA, {"delta": final_text})
 
             except Exception as e:
-                print(f"流式生成出错: {e}", exc_info=True)
-                # 发生错误时，尝试推送到前端
-                push_to_session(session_id, SSEEvent.ERROR, {"error": str(e)})
-                final_text = final_text or "抱歉，生成回答时出现错误，请稍后重试。"
+                print(f"流式生成出错: {e!r}")
+                message = friendly_llm_error(e)
+                if final_text.strip():
+                    final_text = final_text + "\n\n（回答中断：" + message + "）"
+                    push_to_session(session_id, SSEEvent.DELTA, {"delta": "\n\n（回答中断：" + message + "）"})
+                else:
+                    final_text = message
+                    state["answer_failed"] = True
+                    push_to_session(session_id, SSEEvent.DELTA, {"delta": final_text})
 
             state["answer"] = final_text
         else:
@@ -261,12 +279,16 @@ class NodeAnswerOutput(NodeBase):
             try:
                 response = llm.invoke(prompt)
                 content = response.content
+                if not (content or "").strip():
+                    content = EMPTY_ANSWER_TEXT
+                    state["answer_failed"] = True
                 state["answer"] = content
                 set_task_result(session_id, "answer", content)
                 print(f"生成回答完成，长度: {len(content)}")
             except Exception as e:
-                print(f"生成回答出错: {e}", exc_info=True)
-                state["answer"] = "抱歉，生成回答时出现错误。"
+                print(f"生成回答出错: {e!r}")
+                state["answer"] = friendly_llm_error(e)
+                state["answer_failed"] = True
 
         return state
 

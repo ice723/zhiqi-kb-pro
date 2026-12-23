@@ -229,8 +229,13 @@ def query(req: QueryRequest):
                     )
             except Exception as exc:  # noqa: BLE001
                 logger.exception("查询失败")
-                error_box["error"] = str(exc)
-                push_to_session(req.session_id, SSEEvent.ERROR, {"error": str(exc)})
+                from utils.llm_errors import friendly_llm_error
+
+                message = friendly_llm_error(exc)
+                error_box["error"] = message
+                # 同时发一段 delta，前端会把 delta 显示为回答内容，避免页面空白
+                push_to_session(req.session_id, SSEEvent.DELTA, {"delta": message})
+                push_to_session(req.session_id, SSEEvent.ERROR, {"error": message})
             finally:
                 push_to_session(req.session_id, SSEEvent.CLOSE, {})
 

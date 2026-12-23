@@ -40,8 +40,15 @@ class NodeSearchEmbeddingHyde(NodeBase):
             logger.info("HyDE 已按开关跳过")
             return {"hyde_embedding_chunks": [], "hyde_doc": "", "hyde_skipped": True}
 
-        #2.假设性文档生成
-        hyde_doc = self._step_1_creat_embedding_hyde_doc(rewritten_query)
+        #2.假设性文档生成。HyDE 只是补充一路召回，失败时跳过，不影响主检索和回答；
+        #  大模型真的不可用时，回答节点会给出对应提示。
+        try:
+            hyde_doc = self._step_1_creat_embedding_hyde_doc(rewritten_query)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("HyDE 生成失败，跳过这一路召回：%s", exc)
+            return {"hyde_embedding_chunks": [], "hyde_doc": "", "hyde_skipped": True}
+        if not (hyde_doc or "").strip():
+            return {"hyde_embedding_chunks": [], "hyde_doc": "", "hyde_skipped": True}
 
         #3.用“重写的问题+假设性回答”搜索向量文本块
         hits = self._setp_2_search_embedding_hyde(rewritten_query, hyde_doc, item_names, state)
