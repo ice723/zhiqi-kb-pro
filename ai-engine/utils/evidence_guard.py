@@ -33,6 +33,19 @@ def evidence_is_weak(docs: List[Dict[str, Any]]) -> bool:
     return best < min_score()
 
 
+def display_title(doc: Dict[str, Any]) -> str:
+    """引用标题显示为“文件名 · 条款标题”，并去掉 Markdown 标题前的 #。
+
+    切片按条款切开后，切片标题只是条款名（如“## 年假”），单独显示看不出出自哪份文档。
+    """
+    file_title = (doc.get("file_title") or "").strip()
+    title = re.sub(r"^#+\s*", "", (doc.get("title") or "").strip()).strip()
+    file_clean = re.sub(r"^#+\s*", "", file_title).strip()
+    if file_clean and title and title != file_clean:
+        return f"{file_clean} · {title}"
+    return file_clean or title
+
+
 def citations_from_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     citations = []
     for idx, doc in enumerate(docs or [], start=1):
@@ -42,8 +55,8 @@ def citations_from_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "chunk_id": doc.get("chunk_id"),
                 "doc_id": doc.get("doc_id"),
                 "kb_id": doc.get("kb_id"),
-                "title": doc.get("title") or doc.get("file_title") or "",
-                "file_title": doc.get("file_title") or "",
+                "title": display_title(doc),
+                "file_title": re.sub(r"^#+\s*", "", (doc.get("file_title") or "").strip()).strip(),
                 "source": doc.get("source") or "local",
                 "score": doc.get("score"),
                 "snippet": ((doc.get("content") or "")[:180]),

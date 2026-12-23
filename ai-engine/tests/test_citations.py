@@ -95,3 +95,12 @@ def test_non_stream_matches_stream(monkeypatch):
     assert n_out["citations"] == s_out["citations"]
     assert _titles(n_out["citations"]) == [(2, "信息安全规范")]
     assert n_finals == []
+
+
+def test_display_title_combines_file_and_section():
+    from utils.evidence_guard import citations_from_docs
+
+    c = citations_from_docs([{"content": "x", "title": "## 年假", "file_title": "员工手册"}])[0]
+    assert c["title"] == "员工手册 · 年假"
+    c = citations_from_docs([{"content": "x", "title": "# 员工手册（虚构）", "file_title": "员工手册（虚构）"}])[0]
+    assert c["title"] == "员工手册（虚构）"
