@@ -13,6 +13,7 @@ import os
 import threading
 from typing import Optional
 
+from config.env_loader import env_int
 from utils.inference.base import EmbeddingClient, InferenceError, RerankClient
 
 _lock = threading.Lock()
@@ -37,7 +38,7 @@ def get_embedding_client() -> EmbeddingClient:
         if backend in {"mock", "demo"}:
             from utils.inference.mock import MockEmbeddingClient
 
-            dim = int(os.getenv("EMBEDDING_DIM", "1024"))
+            dim = env_int("EMBEDDING_DIM", default=1024)
             _embedding_client = MockEmbeddingClient(dim=dim)
         elif backend in {"local", "local_gpu", "gpu"}:
             from utils.inference.local_gpu import BgeM3HttpEmbeddingClient
@@ -50,7 +51,7 @@ def get_embedding_client() -> EmbeddingClient:
                 )
             _embedding_client = BgeM3HttpEmbeddingClient(
                 url=url,
-                timeout=int(os.getenv("BGE_M3_TIMEOUT", "120")),
+                timeout=env_int("BGE_M3_TIMEOUT", default=120),
             )
         else:
             from utils.inference.siliconflow import SiliconFlowEmbeddingClient
@@ -85,7 +86,7 @@ def get_rerank_client() -> RerankClient:
                 )
             _rerank_client = BgeRerankHttpClient(
                 url=url,
-                timeout=int(os.getenv("BGE_RERANKER_TIMEOUT", "120")),
+                timeout=env_int("BGE_RERANKER_TIMEOUT", default=120),
             )
         else:
             from utils.inference.siliconflow import SiliconFlowRerankClient
