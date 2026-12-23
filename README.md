@@ -123,7 +123,7 @@ ITEM_MODEL=deepseek-flash
 - 第二轮：修复引用展示后，用同样的固定 14 题复测；另外用一份约 4000 字的虚构长文档《云舟软件员工与行政管理办法》提问 8 题（6 道有答案，其中多道有相近条款容易混淆；2 道资料里没有答案）。
 - 这些都是很小的样本，只说明这几次测试中的表现，不代表准确率。
 
-**没有测过的部分**：Windows 环境、Docker Compose 实际启动（本次测试机没有 Docker，只检查了 Compose 文件语法和空配置项）、Milvus 向量库、PDF 解析（MinerU）、图片理解（DashScope VL）、联网搜索。
+**没有测过的部分**：Windows 环境、真实模型配合 Docker Compose 或 Milvus 运行（Compose 两种模式早期用 MOCK 模式启动过，见 [部署与内存](docs/deploy.md)；之后改过配置，这次测试机没有 Docker，只检查了文件语法和空配置项）、PDF 解析（MinerU）、图片理解（DashScope VL）、联网搜索。
 
 ## 主流程
 
@@ -158,7 +158,7 @@ mvn test
 ## 未完成
 
 - RAGAS 50 题评测未做
-- 完整模式已在本次验证环境跑通主流程；笔记本内存不够时改用低内存模式
+- 完整模式（Milvus）只在 Linux 上用 MOCK 模式跑通过主流程，还没有用真实模型测；笔记本内存不够时改用低内存模式
 - PDF 解析依赖 MinerU Key，默认演示走 Markdown
 - 联网搜索默认关闭
 - 死信队列已建好，管理界面里的人工重放未做单独页面
