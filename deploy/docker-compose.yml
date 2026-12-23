@@ -1,0 +1,185 @@
+# 完整模式：Java 单体 + Python RAG + Milvus 混合检索。
+# 目标机器按 16GB 内存的 Windows 笔记本估算，容器内存上限合计约 6GB。
+# 启动：docker compose --env-file .env up -d --build
+name: zhiqi-kb-pro
+
+services:
+  mysql:
+    image: mysql:8.0
+    mem_limit: 512m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-zhiqi-root}
+      MYSQL_DATABASE: zhiqi
+      MYSQL_USER: zhiqi
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-zhiqi}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=128M", "--performance-schema=OFF"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uzhiqi", "-p${MYSQL_PASSWORD:-zhiqi}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    mem_limit: 160m
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    mem_limit: 384m
+    environment:
+      RABBITMQ_DEFAULT_USER: zhiqi
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-zhiqi}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 20
+
+  minio:
+    # 官方镜像 minio/minio 在部分网络拉不下来。默认用兼容的 pgsty/minio。
+    # 若本机 Docker Hub 能拉官方镜像，可在 .env 里改 MINIO_IMAGE=minio/minio:latest
+    image: ${MINIO_IMAGE:-pgsty/minio:latest}
+    mem_limit: 256m
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      retries: 20
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    mem_limit: 256m
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+    command: etcd -advertise-client-urls=http://etcd:2379 -listen-client-urls=http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - etcd-data:/etcd
+
+  milvus:
+    image: milvusdb/milvus:v2.5.6
+    mem_limit: 1536m
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+    depends_on:
+      - etcd
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 15s
+      start_period: 60s
+      retries: 20
+
+  rag:
+    build:
+      context: ../ai-engine
+    mem_limit: 1024m
+    environment:
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-mock}
+      VECTOR_BACKEND: milvus
+      MILVUS_URL: http://milvus:19530
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET_NAME: knowledge-base
+      REDIS_URL: redis://redis:6379/0
+      RAG_INTERNAL_TOKEN: ${RAG_INTERNAL_TOKEN:-change-me-internal-token}
+      HYDE_MODE: ${HYDE_MODE:-auto}
+      WEB_SEARCH_ENABLED: ${WEB_SEARCH_ENABLED:-0}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      MINERU_API_TOKEN: ${MINERU_API_TOKEN:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DATA_BASED_ROOT_DIR: /data/output
+      CHUNKS_COLLECTION: kb_chunks_v3
+      ITEM_NAME_COLLECTION: kb_item_names_v3
+      EUREKA_URL: http://backend:8080/eureka
+      RAG_HOST: rag
+      RAG_SERVICE_NAME: rag-service
+      APP_PORT: "8000"
+    volumes:
+      - rag-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      retries: 20
+      start_period: 40s
+    depends_on:
+      milvus:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ../backend
+    mem_limit: 768m
+    environment:
+      JAVA_OPTS: -Xms128m -Xmx384m -XX:+UseSerialGC
+      MYSQL_URL: jdbc:mysql://mysql:3306/zhiqi?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8
+      MYSQL_USER: zhiqi
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-zhiqi}
+      REDIS_HOST: redis
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: zhiqi
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-zhiqi}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      RAG_BASE_URL: http://rag:8000
+      RAG_INTERNAL_TOKEN: ${RAG_INTERNAL_TOKEN:-change-me-internal-token}
+      JWT_SECRET: ${JWT_SECRET:-zhiqi-kb-pro-demo-secret-key-32b}
+      EUREKA_HOST: backend
+      EUREKA_URL: http://backend:8080/eureka/
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 10s
+      retries: 30
+      start_period: 40s
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rag:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+    mem_limit: 64m
+    ports:
+      # Windows 上 80 端口常被 IIS 或其他服务占用，对外用 8088
+      - "8088:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  minio-data:
+  etcd-data:
+  rag-data:

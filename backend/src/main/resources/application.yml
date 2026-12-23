@@ -1,0 +1,84 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: zhiqi-server
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/zhiqi?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8}
+    username: ${MYSQL_USER:zhiqi}
+    password: ${MYSQL_PASSWORD:zhiqi}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+  rabbitmq:
+    host: ${RABBIT_HOST:127.0.0.1}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:zhiqi}
+    password: ${RABBIT_PASSWORD:zhiqi}
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 30MB
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=300s
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          rag-service:
+            connectTimeout: 3000
+            readTimeout: 120000
+eureka:
+  instance:
+    hostname: ${EUREKA_HOST:127.0.0.1}
+    prefer-ip-address: true
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://127.0.0.1:8080/eureka/}
+  server:
+    enable-self-preservation: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+zhiqi:
+  jwt-secret: ${JWT_SECRET:zhiqi-kb-pro-demo-secret-key-32b}
+  jwt-ttl-seconds: ${JWT_TTL_SECONDS:86400}
+  rate-limit-per-minute: ${RATE_LIMIT_PER_MINUTE:60}
+  rag-service-id: rag-service
+  rag-base-url: ${RAG_BASE_URL:http://127.0.0.1:8000}
+  rag-internal-token: ${RAG_INTERNAL_TOKEN:change-me-internal-token}
+  minio-endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+  minio-access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  minio-secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  minio-bucket: ${MINIO_BUCKET_NAME:knowledge-base}
+resilience4j:
+  circuitbreaker:
+    instances:
+      rag-service:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 20s
+        permittedNumberOfCallsInHalfOpenState: 2
+  retry:
+    instances:
+      rag-service:
+        maxAttempts: 3
+        waitDuration: 400ms
+        retryExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - feign.RetryableException
