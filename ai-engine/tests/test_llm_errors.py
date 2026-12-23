@@ -85,3 +85,12 @@ def test_llm_401_gets_chinese_hint(monkeypatch):
     assert "401" in out["answer"] and "鉴权失败" in out["answer"]
     assert "Authentication" not in out["answer"]
     assert out["citations"] == []
+
+
+def test_strip_empty_image_block():
+    from processor.query_processor.nodes.g_node_answer_output import strip_empty_image_block
+
+    assert strip_empty_image_block("答案 [1]。\n\n【图片】\n（无合适图片）") == "答案 [1]。"
+    # 有真实图片地址时保留
+    assert strip_empty_image_block("答案\n【图片】\nhttp://x/a.png") == "答案\n【图片】\nhttp://x/a.png"
+    assert strip_empty_image_block("普通答案") == "普通答案"

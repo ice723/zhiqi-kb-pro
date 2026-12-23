@@ -25,6 +25,18 @@ def _rewrite_minio_urls(text: str) -> str:
         return text
     return _URL_RE.sub(lambda m: rewrite_minio_url(m.group(0)), text)
 
+# 模型偶尔不遵守提示词，在没有图片时仍输出“【图片】\n（无合适图片）”这样的空区块，展示前去掉。
+_EMPTY_IMAGE_BLOCK_RE = re.compile(
+    r"\n*【图片】\s*\n(?:\s*(?:（无合适图片）|\(无合适图片\)|无合适图片|无)\s*)*$"
+)
+
+
+def strip_empty_image_block(text: str) -> str:
+    if not text:
+        return text
+    return _EMPTY_IMAGE_BLOCK_RE.sub("", text).rstrip()
+
+
 class NodeAnswerOutput(NodeBase):
     """
     节点功能: 答案输出
@@ -58,6 +70,9 @@ class NodeAnswerOutput(NodeBase):
                 self._step_3_generate_response(state, prompt)
                 state["citations"] = citations_from_docs(docs)
                 state["refused"] = False
+
+        if state.get("answer"):
+            state["answer"] = strip_empty_image_block(state["answer"])
 
         # 阶段四： 提取图片URL（用于历史记录和前端展示）
         image_urls = [
