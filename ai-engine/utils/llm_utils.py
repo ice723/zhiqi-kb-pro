@@ -69,6 +69,24 @@ def get_item_client(json_model: bool = True) -> ChatOpenAI:
     return get_llm_client(lm_config.item_model, json_model=json_model)
 
 
+def _vl_extra_body() -> Optional[Dict[str, Any]]:
+    """图片理解客户端的附加参数，按 VL 自己的地址（vl_base_url）生成。
+
+    以前直接复用大模型的 extra_body。大模型换成 DeepSeek 后，里面是 DeepSeek 的
+    thinking 参数和 LLM_MAX_TOKENS，会被一起发给 DashScope 的 VL 接口。
+    现在按 VL 地址的域名决定思考开关写法（DashScope 用 enable_thinking），
+    不带大模型的 LLM_MAX_TOKENS、LLM_THINKING_STYLE 和 LLM_EXTRA_BODY。
+    需要额外参数时用 VL_EXTRA_BODY（JSON 对象）单独指定。
+    """
+    from config.env_loader import env_json
+    from config.lm_config import build_extra_body
+
+    explicit = env_json("VL_EXTRA_BODY")
+    if explicit is not None:
+        return explicit or None
+    return build_extra_body(lm_config.vl_base_url, enable_thinking=False) or None
+
+
 def get_vl_client():
     """视觉模型客户端，走 DashScope 的 OpenAI 兼容接口。"""
     if _use_mock():
@@ -88,7 +106,7 @@ def get_vl_client():
         temperature=0.1,
         base_url=lm_config.vl_base_url,
         api_key=lm_config.vl_api_key,
-        extra_body=_extra_body(),
+        extra_body=_vl_extra_body(),
         timeout=lm_config.timeout,
         max_retries=lm_config.max_retries,
     )
