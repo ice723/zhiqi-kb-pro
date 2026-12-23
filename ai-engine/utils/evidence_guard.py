@@ -46,6 +46,13 @@ def display_title(doc: Dict[str, Any]) -> str:
     return file_clean or title
 
 
+def _snippet(doc: Dict[str, Any], limit: int = 180) -> str:
+    """引用摘要：去掉每行开头的 Markdown 标题符号，合并空白。"""
+    lines = [re.sub(r"^\s*#+\s*", "", line).strip() for line in (doc.get("content") or "").splitlines()]
+    text = " ".join(line for line in lines if line)
+    return text[:limit]
+
+
 def citations_from_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     citations = []
     for idx, doc in enumerate(docs or [], start=1):
@@ -59,7 +66,7 @@ def citations_from_docs(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "file_title": re.sub(r"^#+\s*", "", (doc.get("file_title") or "").strip()).strip(),
                 "source": doc.get("source") or "local",
                 "score": doc.get("score"),
-                "snippet": ((doc.get("content") or "")[:180]),
+                "snippet": _snippet(doc),
                 "url": doc.get("url"),
             }
         )
