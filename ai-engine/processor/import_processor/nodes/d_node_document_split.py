@@ -137,6 +137,13 @@ class NodeDocumentSplit(BaseNode):
         for sec in sections:
             refind_split.extend(self.split_long_section(sec)) #长切操作
 
+        # 按标题初切的小节 parent_title 为空字符串，合并时会被当成“同一父标题”，
+        # 导致不同条款被合并成一个切片，切片标题只剩第一个条款名，引用时会显示错误的条款。
+        # 这里先把 parent_title 设为小节自己的标题，只合并同一标题被长切出来的相邻片段。
+        for sec in refind_split:
+            if not sec.get("parent_title"):
+                sec["parent_title"] = sec.get("title") or ""
+
         #短切操作
         final_sections = self.merge_short_section(refind_split) #短合操作
         for sec in final_sections:
