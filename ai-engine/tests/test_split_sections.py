@@ -31,3 +31,13 @@ def test_short_sections_keep_their_own_titles():
             assert "密码" not in c["content"]
         if c["title"] == "### 第三条 密码":
             assert "年假" not in c["content"]
+
+
+def test_heading_only_sections_are_merged_into_next():
+    node = NodeDocumentSplit()
+    sections, _, _ = node._step_2_split_by_title(MD, "管理办法")
+    chunks = node._step_4_refine_chunks(sections)
+    for c in chunks:
+        assert (c["content"] or "").strip() != (c["title"] or "").strip(), c
+    first = [c for c in chunks if "第一条 年假" in c["content"]][0]
+    assert "## 第一章" in first["content"]

@@ -144,6 +144,26 @@ class NodeDocumentSplit(BaseNode):
             if not sec.get("parent_title"):
                 sec["parent_title"] = sec.get("title") or ""
 
+        # 只有标题、没有正文的小节（例如“## 第二章 休假管理”）并入后面第一个有正文的小节，
+        # 避免产生只有几个字的空切片。
+        merged_headings = []
+        pending = []
+        for sec in refind_split:
+            body = (sec.get("content") or "").strip()
+            title = (sec.get("title") or "").strip()
+            if title and body == title:
+                pending.append(sec)
+                continue
+            if pending:
+                prefix = "\n\n".join((p.get("content") or "").strip() for p in pending)
+                sec = dict(sec)
+                sec["content"] = prefix + "\n\n" + body
+                pending = []
+            merged_headings.append(sec)
+        if pending:
+            merged_headings.extend(pending)
+        refind_split = merged_headings
+
         #短切操作
         final_sections = self.merge_short_section(refind_split) #短合操作
         for sec in final_sections:
