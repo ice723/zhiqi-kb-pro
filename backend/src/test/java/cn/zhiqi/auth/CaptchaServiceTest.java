@@ -3,12 +3,15 @@ package cn.zhiqi.auth;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -30,11 +33,17 @@ class CaptchaServiceTest {
     void issueStoresCodeAndReturnsImage() {
         CaptchaService.Challenge challenge = captchaService.issue();
         assertNotNull(challenge.captchaId());
-        assertTrue(challenge.image().startsWith("data:image/svg+xml;base64,"));
+        assertTrue(challenge.image().startsWith("data:image/png;base64,"));
         assertTrue(challenge.expiresInSeconds() <= 120);
         String code = store.peek(challenge.captchaId());
         assertNotNull(code);
         assertTrue(code.length() == CaptchaService.CODE_LENGTH);
+        byte[] png = Base64.getDecoder().decode(challenge.image().substring("data:image/png;base64,".length()));
+        assertArrayEquals(new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47}, new byte[] {png[0], png[1], png[2], png[3]});
+        String payloadText = new String(png, StandardCharsets.ISO_8859_1);
+        assertFalse(payloadText.contains("<svg"));
+        assertFalse(payloadText.contains("<text"));
+        assertFalse(challenge.image().contains("<text"));
     }
 
     @Test

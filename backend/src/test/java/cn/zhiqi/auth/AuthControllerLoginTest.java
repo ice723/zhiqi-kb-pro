@@ -10,13 +10,18 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuthControllerLoginTest {
     private static final String SECRET = "zhiqi-kb-pro-demo-secret-key-32b";
@@ -43,6 +48,21 @@ class AuthControllerLoginTest {
         store = new InMemoryCaptchaStore(Clock.systemUTC());
         captchaService = new CaptchaService(store, Duration.ofSeconds(120));
         controller = new AuthController(jdbc, captchaService, SECRET, 600);
+    }
+
+    @Test
+    void captchaEndpointReturnsPngWithoutPlaintextCharacters() {
+        Map<String, Object> challenge = controller.captcha();
+        String captchaId = String.valueOf(challenge.get("captchaId"));
+        String image = String.valueOf(challenge.get("image"));
+        String code = store.peek(captchaId);
+        assertNotNull(code);
+        assertTrue(image.startsWith("data:image/png;base64,"));
+        byte[] png = Base64.getDecoder().decode(image.substring("data:image/png;base64,".length()));
+        assertArrayEquals(new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47}, new byte[] {png[0], png[1], png[2], png[3]});
+        String payloadText = new String(png, StandardCharsets.ISO_8859_1);
+        assertFalse(payloadText.contains("<svg"));
+        assertFalse(payloadText.contains("<text"));
     }
 
     @Test
