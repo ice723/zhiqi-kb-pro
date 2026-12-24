@@ -51,7 +51,10 @@ public class ApiAuthFilter extends OncePerRequestFilter {
         response.setHeader(TraceContext.HEADER, traceId);
 
         try {
-            if (!path.startsWith("/api/") || path.equals("/api/auth/login") || path.equals("/api/health")) {
+            if (!path.startsWith("/api/")
+                    || path.equals("/api/auth/login")
+                    || path.equals("/api/auth/captcha")
+                    || path.equals("/api/health")) {
                 chain.doFilter(request, response);
                 return;
             }

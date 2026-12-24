@@ -9,10 +9,40 @@ echo "== 健康检查 =="
 curl -fsS "$BASE/api/health" | tee "$WORKDIR/health.json"
 echo
 
+login_with_captcha() {
+  local tenant="$1"
+  local username="$2"
+  local password="$3"
+  python3 - "$BASE" "$tenant" "$username" "$password" <<'PY'
+import base64, json, re, sys, urllib.request
+
+base, tenant, username, password = sys.argv[1:5]
+with urllib.request.urlopen(base + "/api/auth/captcha") as resp:
+    captcha = json.load(resp)
+svg = base64.b64decode(captcha["image"].split(",", 1)[1]).decode("utf-8")
+code = "".join(re.findall(r">([A-Z0-9])</text>", svg))
+if len(code) != 4:
+    raise SystemExit("无法从验证码图片读取字符")
+payload = json.dumps({
+    "tenantCode": tenant,
+    "username": username,
+    "password": password,
+    "captchaId": captcha["captchaId"],
+    "captchaCode": code,
+}).encode("utf-8")
+req = urllib.request.Request(
+    base + "/api/auth/login",
+    data=payload,
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req) as resp:
+    print(json.load(resp)["token"])
+PY
+}
+
 echo "== 甲公司登录 =="
-TOKEN_A=$(curl -fsS -X POST "$BASE/api/auth/login" \
-  -H 'Content-Type: application/json' \
-  -d '{"tenantCode":"tenant-a","username":"admin","password":"Admin@123"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+TOKEN_A=$(login_with_captcha "tenant-a" "admin" "${E2E_PASSWORD:-Admin@123}")
 
 echo "== 新建知识库 =="
 KB_A=$(curl -fsS -X POST "$BASE/api/kbs" \
@@ -87,9 +117,7 @@ print("问答检查通过")
 PY
 
 echo "== 乙公司不能读甲公司知识库 =="
-TOKEN_B=$(curl -fsS -X POST "$BASE/api/auth/login" \
-  -H 'Content-Type: application/json' \
-  -d '{"tenantCode":"tenant-b","username":"admin","password":"Admin@123"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+TOKEN_B=$(login_with_captcha "tenant-b" "admin" "${E2E_PASSWORD:-Admin@123}")
 CODE=$(curl -s -o "$WORKDIR/cross.json" -w "%{http_code}" "$BASE/api/kbs/$KB_A/documents" -H "Authorization: Bearer $TOKEN_B")
 echo "cross status=$CODE"
 if [[ "$CODE" != "403" && "$CODE" != "404" ]]; then
