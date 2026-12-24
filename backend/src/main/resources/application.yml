@@ -56,6 +56,7 @@ management:
 zhiqi:
   jwt-secret: ${JWT_SECRET:zhiqi-kb-pro-demo-secret-key-32b}
   jwt-ttl-seconds: ${JWT_TTL_SECONDS:86400}
+  captcha-ttl-seconds: ${CAPTCHA_TTL_SECONDS:120}
   rate-limit-per-minute: ${RATE_LIMIT_PER_MINUTE:60}
   rag-service-id: rag-service
   rag-base-url: ${RAG_BASE_URL:http://127.0.0.1:8000}

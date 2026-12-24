@@ -3,16 +3,88 @@
 set -euo pipefail
 BASE="${BASE_URL:-http://127.0.0.1:8088}"
 WORKDIR="${WORKDIR:-/tmp/zhiqi-e2e}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$WORKDIR"
 
 echo "== 健康检查 =="
 curl -fsS "$BASE/api/health" | tee "$WORKDIR/health.json"
 echo
 
+login_with_captcha() {
+  local tenant="$1"
+  local username="$2"
+  local password="$3"
+  python3 - "$BASE" "$tenant" "$username" "$password" "${REDIS_HOST:-127.0.0.1}" "${REDIS_PORT:-6379}" "$REPO_ROOT" <<'PY'
+import json, socket, subprocess, sys, urllib.request
+
+base, tenant, username, password, redis_host, redis_port, repo_root = sys.argv[1:8]
+
+def redis_get_tcp(key: str) -> str:
+    payload = f"*2\r\n$3\r\nGET\r\n${len(key)}\r\n{key}\r\n".encode("utf-8")
+    with socket.create_connection((redis_host, int(redis_port)), timeout=5) as sock:
+        sock.sendall(payload)
+        header = b""
+        while not header.endswith(b"\r\n"):
+            chunk = sock.recv(1)
+            if not chunk:
+                raise SystemExit("读取验证码存储失败")
+            header += chunk
+        if header.startswith(b"-") or header == b"$-1\r\n":
+            raise SystemExit("验证码存储中没有对应记录")
+        if not header.startswith(b"$"):
+            raise SystemExit("验证码存储返回了无法识别的响应")
+        size = int(header[1:-2])
+        body = b""
+        while len(body) < size + 2:
+            chunk = sock.recv(size + 2 - len(body))
+            if not chunk:
+                raise SystemExit("读取验证码存储失败")
+            body += chunk
+        return body[:-2].decode("utf-8")
+
+def redis_get(key: str) -> str:
+    try:
+        return redis_get_tcp(key)
+    except OSError:
+        pass
+    for compose_file in ("deploy/docker-compose.lean.yml", "deploy/docker-compose.yml"):
+        try:
+            output = subprocess.check_output(
+                ["docker", "compose", "-f", compose_file, "exec", "-T", "redis", "redis-cli", "--raw", "GET", key],
+                cwd=repo_root,
+                stderr=subprocess.DEVNULL,
+            ).decode("utf-8").strip()
+        except (OSError, subprocess.CalledProcessError):
+            continue
+        if output:
+            return output
+    raise SystemExit("无法从 Redis 读取验证码。请保证 REDIS_HOST/REDIS_PORT 可访问，或在 Compose 环境中运行。")
+
+with urllib.request.urlopen(base + "/api/auth/captcha") as resp:
+    captcha = json.load(resp)
+if not str(captcha.get("image", "")).startswith("data:image/png;base64,"):
+    raise SystemExit("验证码接口没有返回 PNG 图片")
+code = redis_get("zhiqi:captcha:" + captcha["captchaId"])
+payload = json.dumps({
+    "tenantCode": tenant,
+    "username": username,
+    "password": password,
+    "captchaId": captcha["captchaId"],
+    "captchaCode": code,
+}).encode("utf-8")
+req = urllib.request.Request(
+    base + "/api/auth/login",
+    data=payload,
+    headers={"Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req) as resp:
+    print(json.load(resp)["token"])
+PY
+}
+
 echo "== 甲公司登录 =="
-TOKEN_A=$(curl -fsS -X POST "$BASE/api/auth/login" \
-  -H 'Content-Type: application/json' \
-  -d '{"tenantCode":"tenant-a","username":"admin","password":"Admin@123"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+TOKEN_A=$(login_with_captcha "tenant-a" "admin" "${E2E_PASSWORD:-Admin@123}")
 
 echo "== 新建知识库 =="
 KB_A=$(curl -fsS -X POST "$BASE/api/kbs" \
@@ -87,9 +159,7 @@ print("问答检查通过")
 PY
 
 echo "== 乙公司不能读甲公司知识库 =="
-TOKEN_B=$(curl -fsS -X POST "$BASE/api/auth/login" \
-  -H 'Content-Type: application/json' \
-  -d '{"tenantCode":"tenant-b","username":"admin","password":"Admin@123"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+TOKEN_B=$(login_with_captcha "tenant-b" "admin" "${E2E_PASSWORD:-Admin@123}")
 CODE=$(curl -s -o "$WORKDIR/cross.json" -w "%{http_code}" "$BASE/api/kbs/$KB_A/documents" -H "Authorization: Bearer $TOKEN_B")
 echo "cross status=$CODE"
 if [[ "$CODE" != "403" && "$CODE" != "404" ]]; then

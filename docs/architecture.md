@@ -7,7 +7,7 @@
   -> frontend (Nginx, 主机端口 8088)
     -> backend  Spring Boot 单体
          过滤器：JWT、限流、写入身份头和追踪号
-         登录 / 知识库 / 文档 / 会话
+         登录（含验证码） / 知识库 / 文档 / 会话
          -> RabbitMQ     异步入库
          -> Eureka       发现 rag-service
          -> rag-service  导入、检索、删除向量
