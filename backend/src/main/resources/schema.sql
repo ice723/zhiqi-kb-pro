@@ -84,3 +84,106 @@ CREATE TABLE IF NOT EXISTS delete_compensation (
     last_error VARCHAR(1024),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS admission_profile (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    platform_name VARCHAR(128) NOT NULL,
+    overview TEXT,
+    highlights TEXT,
+    contact_hint VARCHAR(512),
+    source_note VARCHAR(512),
+    source_url VARCHAR(512)
+);
+
+CREATE TABLE IF NOT EXISTS admission_major (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    college VARCHAR(128),
+    duration VARCHAR(32),
+    category VARCHAR(64),
+    intro TEXT,
+    subject_requirement VARCHAR(255),
+    tuition INT,
+    hot TINYINT NOT NULL DEFAULT 0,
+    source_note VARCHAR(512),
+    source_url VARCHAR(512),
+    deleted TINYINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS admission_plan (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    year INT NOT NULL,
+    province VARCHAR(32) NOT NULL,
+    subject_type VARCHAR(32) NOT NULL,
+    batch_name VARCHAR(64),
+    major_name VARCHAR(128) NOT NULL,
+    plan_count INT,
+    duration VARCHAR(32),
+    tuition INT,
+    subject_requirement VARCHAR(255),
+    source_note VARCHAR(512),
+    source_url VARCHAR(512),
+    deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS admission_score (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    year INT NOT NULL,
+    province VARCHAR(32) NOT NULL,
+    subject_type VARCHAR(32) NOT NULL,
+    batch_name VARCHAR(64),
+    major_name VARCHAR(128) NOT NULL,
+    control_line DECIMAL(8,2),
+    max_score DECIMAL(8,2),
+    min_score DECIMAL(8,2),
+    min_rank INT,
+    avg_score DECIMAL(8,2),
+    source_note VARCHAR(512),
+    source_url VARCHAR(512),
+    deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS admission_notice (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(64),
+    summary VARCHAR(512),
+    content TEXT,
+    published_at DATE,
+    source_note VARCHAR(512),
+    source_url VARCHAR(512),
+    deleted TINYINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS admission_faq (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    category VARCHAR(64),
+    question VARCHAR(512) NOT NULL,
+    answer TEXT NOT NULL,
+    sort_no INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS admission_message (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL,
+    user_id VARCHAR(64),
+    guest_id VARCHAR(64),
+    contact_name VARCHAR(64),
+    contact_phone VARCHAR(32),
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    reply_content TEXT,
+    replied_by VARCHAR(64),
+    replied_at TIMESTAMP NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

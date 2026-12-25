@@ -38,3 +38,4 @@ class QueryGraphState(TypedDict):
     citations: list
     refused: bool
     item_name_options: list
+    structured_facts: str

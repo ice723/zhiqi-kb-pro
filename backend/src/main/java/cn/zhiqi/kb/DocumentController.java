@@ -57,7 +57,7 @@ public class DocumentController {
         permissionService.assertAccess(user, kbId);
         return jdbc.queryForList(
                 """
-                SELECT id, filename, status, error_message, chunk_count, created_at
+                SELECT id, filename, status, error_message, chunk_count, created_at, category
                 FROM kb_document
                 WHERE kb_id=? AND tenant_id=? AND deleted=0
                 ORDER BY created_at DESC
@@ -73,7 +73,8 @@ public class DocumentController {
             @RequestHeader("X-Tenant-Id") String tenantId,
             @RequestHeader(value = "X-Username", required = false) String username,
             @RequestHeader(value = "X-Role", required = false) String role,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "category", required = false) String category
     ) throws Exception {
         UserContext user = permissionService.requireUser(userId, tenantId, username, role);
         permissionService.assertAccess(user, kbId);
@@ -107,10 +108,11 @@ public class DocumentController {
 
         jdbc.update(
                 """
-                INSERT INTO kb_document(id, tenant_id, kb_id, filename, content_md5, object_key, status, created_by)
-                VALUES (?,?,?,?,?,?,?,?)
+                INSERT INTO kb_document(id, tenant_id, kb_id, filename, content_md5, object_key, status, created_by, category)
+                VALUES (?,?,?,?,?,?,?,?,?)
                 """,
-                docId, user.tenantId(), kbId, filename, md5, objectKey, "PENDING", user.userId()
+                docId, user.tenantId(), kbId, filename, md5, objectKey, "PENDING", user.userId(),
+                category == null || category.isBlank() ? "招生资料" : category
         );
         jdbc.update(
                 "INSERT INTO ingest_task(id, doc_id, tenant_id, status) VALUES (?,?,?,?)",

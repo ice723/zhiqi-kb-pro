@@ -59,8 +59,23 @@ public class ApiAuthFilter extends OncePerRequestFilter {
                 return;
             }
 
+            boolean publicPath = path.startsWith("/api/public/");
             String header = request.getHeader(HttpHeaders.AUTHORIZATION);
             if (header == null || !header.startsWith("Bearer ")) {
+                if (publicPath) {
+                    HeaderRequestWrapper wrapped = new HeaderRequestWrapper(request);
+                    String guestId = request.getHeader("X-Guest-Id");
+                    if (guestId == null || guestId.isBlank()) {
+                        guestId = "guest-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+                    }
+                    wrapped.putHeader("X-Guest-Id", guestId);
+                    wrapped.putHeader("X-Tenant-Id", "tenant-a");
+                    wrapped.putHeader("X-Role", "GUEST");
+                    wrapped.putHeader(TraceContext.HEADER, traceId);
+                    response.setHeader("X-Guest-Id", guestId);
+                    chain.doFilter(wrapped, response);
+                    return;
+                }
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }

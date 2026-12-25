@@ -1,0 +1,443 @@
+[
+  {
+    "name": "工商管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "德语",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "资产评估",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "翻译",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "网络与新媒体",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "市场营销",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "财务管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "英语",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "广播电视编导",
+    "duration": "四年",
+    "tuition": 18000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "体育经济与管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "健康服务与管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "养老服务管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "供应链管理",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "互联网金融",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "戏剧影视文学",
+    "duration": "四年",
+    "tuition": 18000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "机械类",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "智能制造工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "电子信息类",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "人工智能",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "通信工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "虚拟现实技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "数字媒体技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "电气工程及其自动化",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "智能科学与技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "自动化类",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "计算机科学与技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "网络工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "物联网工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "信息管理与信息系统",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理(1门科目考生必须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "大数据管理与应用",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "物理(1门科目考生必须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "信息安全",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "软件工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "电影制作",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "数据科学与大数据技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "区块链工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "工程管理",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理(1门科目考生必须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "数字经济",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "物理(1门科目考生必须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "新媒体技术",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "电子与计算机工程",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "电气工程及其自动化(中外合作办学)",
+    "duration": "四年",
+    "tuition": 45000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "机械设计制造及其自动化(中外合作办学)",
+    "duration": "四年",
+    "tuition": 45000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "数字媒体艺术(中外合作办学)",
+    "duration": "四年",
+    "tuition": 55000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "戏剧影视美术设计",
+    "duration": "四年",
+    "tuition": 18000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "动画",
+    "duration": "四年",
+    "tuition": 18000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "数字媒体艺术",
+    "duration": "四年",
+    "tuition": 18000,
+    "subjectRequirement": "不提科目要求",
+    "category": "艺术类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "财务管理(卓越领航班)",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "网络与新媒体(卓越领航班)",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "不提科目要求",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "通信工程(卓越领航班)",
+    "duration": "四年",
+    "tuition": 16000,
+    "subjectRequirement": "物理,化学(2门科目考生均须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  },
+  {
+    "name": "大数据管理与应用(卓越领航班)",
+    "duration": "四年",
+    "tuition": 15000,
+    "subjectRequirement": "物理(1门科目考生必须选考方可报考)",
+    "category": "普通类",
+    "sourceNote": "公开招生计划中的专业名称",
+    "sourceUrl": "https://www.cqytu.com/jihua.php"
+  }
+]

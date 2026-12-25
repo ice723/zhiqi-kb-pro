@@ -21,5 +21,5 @@ mcp_config = McpConfig(
         default="https://dashscope.aliyuncs.com/api/v1/mcps/WebSearch/mcp",
     ),
     api_key=env_str("DASHSCOPE_API_KEY", "OPENAI_API_KEY"),
-    enabled=env_bool("WEB_SEARCH_ENABLED", default=True),
+    enabled=env_bool("WEB_SEARCH_ENABLED", default=False),
 )
