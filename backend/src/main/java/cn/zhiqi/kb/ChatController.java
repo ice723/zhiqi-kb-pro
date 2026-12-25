@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import cn.zhiqi.admission.AdmissionSupport;
+import cn.zhiqi.admission.StructuredFactService;
 import cn.zhiqi.common.TraceContext;
 
 import java.io.IOException;
@@ -29,13 +31,16 @@ public class ChatController {
     private final JdbcTemplate jdbc;
     private final PermissionService permissionService;
     private final RagClient ragClient;
+    private final StructuredFactService structuredFactService;
     private final ObjectMapper mapper = new ObjectMapper();
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
-    public ChatController(JdbcTemplate jdbc, PermissionService permissionService, RagClient ragClient) {
+    public ChatController(JdbcTemplate jdbc, PermissionService permissionService, RagClient ragClient,
+                          StructuredFactService structuredFactService) {
         this.jdbc = jdbc;
         this.permissionService = permissionService;
         this.ragClient = ragClient;
+        this.structuredFactService = structuredFactService;
     }
 
     public record ChatRequest(String kbId, String sessionId, String query) {
@@ -84,13 +89,14 @@ public class ChatController {
             @RequestBody ChatRequest req
     ) {
         UserContext user = permissionService.requireUser(userId, tenantId, username, role);
-        permissionService.assertAccess(user, req.kbId());
+        String kbId = req.kbId() == null || req.kbId().isBlank() ? AdmissionSupport.KB_ID : req.kbId();
+        permissionService.assertAccess(user, kbId);
         String sessionId = req.sessionId();
         if (sessionId == null || sessionId.isBlank()) {
             sessionId = UUID.randomUUID().toString();
             jdbc.update(
                     "INSERT INTO chat_session(id, tenant_id, user_id, kb_id, title) VALUES (?,?,?,?,?)",
-                    sessionId, user.tenantId(), user.userId(), req.kbId(), req.query()
+                    sessionId, user.tenantId(), user.userId(), kbId, req.query()
             );
         } else {
             assertSessionOwner(user, sessionId);
@@ -112,7 +118,7 @@ public class ChatController {
 
         // 只把当前用户有权访问的知识库交给 RAG，且强制限定在本次选择的库
         List<String> allowed = permissionService.accessibleKbIds(user);
-        if (!allowed.contains(req.kbId())) {
+        if (!allowed.contains(kbId)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN, "无权访问该知识库");
         }
@@ -125,13 +131,15 @@ public class ChatController {
             StringBuilder answer = new StringBuilder();
             String citationsJson = "[]";
             try {
+                String facts = structuredFactService.lookup(user.tenantId(), req.query());
                 Iterable<String> chunks = ragClient.streamQuery(Map.of(
                         "query", req.query(),
                         "session_id", finalSessionId,
                         "tenant_id", user.tenantId(),
-                        "kb_ids", List.of(req.kbId()),
+                        "kb_ids", List.of(kbId),
                         "doc_ids", List.of(),
                         "history", history,
+                        "structured_facts", facts == null ? "" : facts,
                         "is_stream", true
                 )).toIterable();
                 for (String chunk : chunks) {

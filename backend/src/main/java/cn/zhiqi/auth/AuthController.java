@@ -63,9 +63,10 @@ public class AuthController {
 
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody LoginRequest req) {
-        if (req == null || req.username() == null || req.password() == null || req.tenantCode() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写租户、用户名和密码");
+        if (req == null || req.username() == null || req.password() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写用户名和密码");
         }
+        String tenantCode = req.tenantCode() == null || req.tenantCode().isBlank() ? "tenant-a" : req.tenantCode();
         if (req.captchaId() == null || req.captchaId().isBlank()
                 || req.captchaCode() == null || req.captchaCode().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写验证码");
@@ -81,10 +82,10 @@ public class AuthController {
         }
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT id, tenant_id, username, password_hash, display_name, role_code FROM sys_user WHERE tenant_id=? AND username=?",
-                req.tenantCode(), req.username()
+                tenantCode, req.username()
         );
         if (rows.isEmpty() || !encoder.matches(req.password(), String.valueOf(rows.get(0).get("password_hash")))) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "租户、用户名或密码不正确");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码不正确");
         }
         Map<String, Object> user = rows.get(0);
         String token = JwtSupport.issue(

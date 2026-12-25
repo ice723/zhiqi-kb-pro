@@ -56,7 +56,9 @@ class NodeAnswerOutput(NodeBase):
         # 阶段二  如果没有answer则 构建 Prompt
         if not answer_exists:
             docs = state.get("reranked_docs") or []
-            if evidence_is_weak(docs):
+            structured_facts = (state.get("structured_facts") or "").strip()
+            has_structured = bool(structured_facts) and "没有收录" not in structured_facts
+            if evidence_is_weak(docs) and not has_structured:
                 state["answer"] = REFUSAL_TEXT
                 state["citations"] = []
                 state["refused"] = True
@@ -162,11 +164,12 @@ class NodeAnswerOutput(NodeBase):
         )
 
         # 4. 格式化 Item Names (提问商品)
-        item_names_str = ", ".join(item_names) if item_names else "无指定商品"
+        item_names_str = ", ".join(item_names) if item_names else "无指定主题"
 
         # 5. 组装提示词
         prompt = ANSWER_PROMPT.format(
             context=context_str or "无参考内容",
+            structured_facts=(state.get("structured_facts") or "").strip() or "无结构化数据",
             history=history_str if history_str else "暂无历史对话",
             item_names=item_names_str,
             question=question,

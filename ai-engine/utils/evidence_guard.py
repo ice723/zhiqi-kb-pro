@@ -11,7 +11,7 @@ import os
 import re
 from typing import Any, Dict, List
 
-REFUSAL_TEXT = "根据当前知识库中的资料，没有找到足够依据回答这个问题。请换一种问法，或补充相关文档后再试。"
+REFUSAL_TEXT = "当前招生资料库未收录足以回答该问题的内容。您可以换一种问法，或前往留言咨询，由招生工作人员回复。"
 
 
 def min_score() -> float:

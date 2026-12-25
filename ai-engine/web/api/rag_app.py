@@ -1,4 +1,4 @@
-"""智企知识库 RAG 引擎（仅供 Java 知识库服务调用）。
+"""高校招生咨询平台 RAG 引擎（仅供 Java 业务服务调用）。
 
 浏览器不能直接访问本服务。所有请求必须带内部令牌，
 并且权限范围（tenant_id / kb_ids / doc_ids）由 Java 侧计算后下发。
@@ -34,7 +34,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger("rag-service")
 trace_id_var: ContextVar[str] = ContextVar("trace_id", default="-")
 
-app = FastAPI(title="智企 RAG 引擎", version="1.0.0")
+app = FastAPI(title="招生咨询 RAG 引擎", version="1.0.0")
 
 
 @app.middleware("http")
@@ -101,6 +101,7 @@ class QueryRequest(BaseModel):
     doc_ids: List[str] = Field(default_factory=list)
     history: List[Dict[str, Any]] = Field(default_factory=list)
     hyde_mode: Optional[str] = None
+    structured_facts: Optional[str] = None
     is_stream: bool = True
 
 
@@ -196,6 +197,7 @@ def query(req: QueryRequest):
         "doc_ids": req.doc_ids,
         "hyde_mode": req.hyde_mode or env_str("HYDE_MODE", default="auto"),
         "history": req.history,
+        "structured_facts": req.structured_facts or "",
     }
 
     def event_stream():

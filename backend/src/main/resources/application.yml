@@ -65,6 +65,10 @@ zhiqi:
   minio-access-key: ${MINIO_ACCESS_KEY:minioadmin}
   minio-secret-key: ${MINIO_SECRET_KEY:minioadmin}
   minio-bucket: ${MINIO_BUCKET_NAME:knowledge-base}
+  admin-password: ${ADMIN_PASSWORD:}
+  user-password: ${USER_PASSWORD:}
+  default-tenant-id: tenant-a
+  admission-kb-id: kb-admission
 resilience4j:
   circuitbreaker:
     instances:

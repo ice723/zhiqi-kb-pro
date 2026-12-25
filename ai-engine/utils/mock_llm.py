@@ -41,6 +41,21 @@ class MockChatModel:
         if "识别" in text and ("商品" in text or "主体" in text or "文件名" in text):
             match = re.search(r"文件名：\s*(.+)", text)
             return (match.group(1).strip() if match else "未命名资料")[:40]
+        facts = _structured_facts(text)
+        if facts:
+            query = _extract_query(text)
+            lines = [line.strip()[2:] for line in facts.splitlines() if line.strip().startswith("- ")]
+            chosen = ""
+            best = -1
+            for line in lines:
+                score = sum(1 for token in set(query) if token.strip() and token in line)
+                if score > best:
+                    best = score
+                    chosen = line
+            if chosen:
+                return f"根据已收录的招生数据：{chosen}。以上数字来自结构化招生记录。[1]"
+            if "没有收录" in facts:
+                return "当前资料库未收录该条件下的准确数字，建议前往留言咨询。"
         return _mock_answer(text)
 
 
@@ -69,6 +84,17 @@ def _extract_query(text: str) -> str:
     return lines[-1][:200] if lines else "用户问题"
 
 
+def _structured_facts(prompt: str) -> str:
+    marker = "\n【结构化数据】\n"
+    if marker not in prompt:
+        return ""
+    facts = prompt.rsplit(marker, 1)[1]
+    facts = facts.split("【历史对话】", 1)[0].strip()
+    if not facts or facts == "无结构化数据":
+        return ""
+    return facts
+
+
 def _reference_text(prompt: str) -> str:
     if "【参考内容】" not in prompt:
         return ""
@@ -90,7 +116,8 @@ def _mock_answer(prompt: str) -> str:
             continue
         idx, body = match.group(1), match.group(2)
         for sentence in re.split(r"(?<=[。！？\n])", body):
-            text = re.sub(r"\s+", " ", sentence).strip()
+            text = re.sub(r"^#+\s*", "", sentence)
+            text = re.sub(r"\s+", " ", text).strip()
             if not text:
                 continue
             score = sum(1 for token in set(query) if token.strip() and token in text)
