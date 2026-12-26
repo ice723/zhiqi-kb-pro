@@ -13,10 +13,11 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-dialog v-model="visible" :title="editingId ? '编辑' : '新增'" width="560px">
+    <el-dialog v-model="visible" :title="editingId ? '编辑' : '新增'" width="min(560px, 94vw)">
       <el-form label-position="top">
         <el-form-item v-for="field in fields" :key="field.prop" :label="field.label">
-          <el-input v-if="field.type !== 'textarea'" v-model="form[field.prop]" />
+          <el-switch v-if="field.type === 'switch'" v-model="form[field.prop]" />
+          <el-input v-else-if="field.type !== 'textarea'" v-model="form[field.prop]" />
           <el-input v-else v-model="form[field.prop]" type="textarea" :rows="4" />
         </el-form-item>
       </el-form>
@@ -29,7 +30,7 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../../api";
 
 const props = defineProps<{ kind: string }>();
@@ -50,6 +51,8 @@ const config: Record<string, any> = {
     ],
     fields: [
       { prop: "name", label: "专业名称" },
+      { prop: "college", label: "所属学院" },
+      { prop: "hot", label: "首页推荐", type: "switch" },
       { prop: "category", label: "类别" },
       { prop: "duration", label: "学制" },
       { prop: "tuition", label: "学费" },
@@ -76,6 +79,7 @@ const config: Record<string, any> = {
       { prop: "batchName", label: "批次" },
       { prop: "majorName", label: "专业" },
       { prop: "planCount", label: "计划人数" },
+      { prop: "duration", label: "学制" },
       { prop: "tuition", label: "学费" },
       { prop: "subjectRequirement", label: "选考要求" },
       { prop: "sourceNote", label: "来源说明" },
@@ -98,6 +102,7 @@ const config: Record<string, any> = {
       { prop: "subjectType", label: "科类" },
       { prop: "batchName", label: "批次" },
       { prop: "majorName", label: "专业" },
+      { prop: "controlLine", label: "省控线" },
       { prop: "minScore", label: "最低分" },
       { prop: "minRank", label: "最低位次" },
       { prop: "maxScore", label: "最高分" },
@@ -155,6 +160,9 @@ function openEdit(row: any) {
   editingId.value = row.id;
   Object.keys(form).forEach((k) => delete form[k]);
   form.name = row.name;
+  form.controlLine = row.control_line;
+  form.college = row.college;
+  form.hot = Number(row.hot) === 1;
   form.category = row.category;
   form.duration = row.duration;
   form.tuition = row.tuition;
@@ -182,18 +190,26 @@ function openEdit(row: any) {
   visible.value = true;
 }
 async function save() {
-  const payload = { ...form, hot: true };
-  if (editingId.value) await api.put(`/admin/${props.kind}/${editingId.value}`, payload);
-  else await api.post(`/admin/${props.kind}`, payload);
+  const payload = { ...form };
+  try {
+    if (editingId.value) await api.put(`/admin/${props.kind}/${editingId.value}`, payload);
+    else await api.post(`/admin/${props.kind}`, payload);
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.message || "保存失败，请检查必填项、日期和数字格式");
+    return;
+  }
   ElMessage.success("已保存");
   visible.value = false;
   await load();
 }
 async function remove(id: string) {
+  const confirmed = await ElMessageBox.confirm("确认删除这条记录？", "删除确认", { type: "warning" })
+    .then(() => true, () => false);
+  if (!confirmed) return;
   await api.delete(`/admin/${props.kind}/${id}`);
   ElMessage.success("已删除");
   await load();
 }
-watch(() => props.kind, load);
+watch(() => props.kind, () => { visible.value = false; load(); });
 onMounted(load);
 </script>

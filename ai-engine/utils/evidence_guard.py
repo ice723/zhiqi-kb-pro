@@ -33,6 +33,20 @@ def evidence_is_weak(docs: List[Dict[str, Any]]) -> bool:
     return best < min_score()
 
 
+def structured_sources(facts: str) -> List[Dict[str, Any]]:
+    """将业务表返回的每一条记录作为独立来源，编号和提示词保持一致。"""
+    rows = []
+    title = ""
+    for line in facts.splitlines():
+        if line.startswith("结构化招生计划"):
+            title = "招生计划"
+        elif line.startswith("结构化历年分数"):
+            title = "历年分数"
+        elif title and line.startswith("- "):
+            rows.append({"title": title, "content": line[2:], "source": "structured"})
+    return rows
+
+
 def display_title(doc: Dict[str, Any]) -> str:
     """引用标题显示为“文件名 · 条款标题”，并去掉 Markdown 标题前的 #。
 
@@ -102,6 +116,9 @@ def select_citations(answer: str, docs: List[Dict[str, Any]]) -> List[Dict[str, 
     if not citations:
         return []
     marked = cited_indexes(answer)
+    # 结构化记录没有重排分，不能把业务库首行当作拒答或未标注回答的依据。
+    if not marked and any(c["source"] == "structured" for c in citations):
+        return []
     if marked:
         by_index = {c["index"]: c for c in citations}
         return [by_index[i] for i in sorted(marked) if i in by_index]

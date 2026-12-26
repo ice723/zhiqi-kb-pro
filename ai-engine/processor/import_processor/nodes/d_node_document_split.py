@@ -292,11 +292,11 @@ class NodeDocumentSplit(BaseNode):
             )
 if __name__ == '__main__':
     node = NodeDocumentSplit()
-    with open("D:\output\PantumP3500用户手册zh_CNV1.2_1644316283788\PantumP3500用户手册zh_CNV1.2_1644316283788_new.md","r",encoding="utf-8") as f:
+    with open(r"D:\output\PantumP3500用户手册zh_CNV1.2_1644316283788\PantumP3500用户手册zh_CNV1.2_1644316283788_new.md","r",encoding="utf-8") as f:
         md_content = f.read()
 
     init_state = {
-        "md_path": "D:\output\PantumP3500用户手册zh_CNV1.2_1644316283788\PantumP3500用户手册zh_CNV1.2_1644316283788.md",
+        "md_path": r"D:\output\PantumP3500用户手册zh_CNV1.2_1644316283788\PantumP3500用户手册zh_CNV1.2_1644316283788.md",
         "md_content": md_content,
         "file_title": "PantumP3500用户手册zh"
     }

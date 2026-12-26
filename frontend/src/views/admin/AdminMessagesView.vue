@@ -12,7 +12,7 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-dialog v-model="visible" title="回复留言" width="520px">
+    <el-dialog v-model="visible" title="回复留言" width="min(520px, 94vw)">
       <p>{{ current?.content }}</p>
       <el-input v-model="reply" type="textarea" :rows="4" />
       <template #footer>

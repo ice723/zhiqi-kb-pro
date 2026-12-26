@@ -30,7 +30,7 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 const displayName = localStorage.getItem("displayName") || "管理员";
 function logout() {
-  localStorage.clear();
+  for (const key of ["token", "displayName", "role", "tenantId"]) localStorage.removeItem(key);
   router.push("/login");
 }
 </script>

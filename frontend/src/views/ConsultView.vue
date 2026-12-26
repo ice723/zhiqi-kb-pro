@@ -4,7 +4,7 @@
     <div class="consult-grid">
       <aside class="card">
         <div class="section-title"><h2>会话历史</h2></div>
-        <el-button size="small" @click="newSession">新会话</el-button>
+        <el-button size="small" :disabled="asking" @click="newSession">新会话</el-button>
         <div v-for="item in sessions" :key="item.id" class="session" :class="{ active: item.id === sessionId }" @click="openSession(item.id)">
           {{ item.title || "咨询会话" }}
         </div>
@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="ask-row">
-          <el-input v-model="question" placeholder="请输入招生咨询问题" @keyup.enter="ask" />
+          <el-input v-model="question" maxlength="2000" placeholder="请输入招生咨询问题" @keyup.enter="ask" />
           <el-button type="primary" :loading="asking" @click="ask">发送</el-button>
         </div>
         <p class="muted">如果回答提示未收录，可前往 <router-link to="/messages">留言咨询</router-link>。</p>
@@ -35,7 +35,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import api, { guestId } from "../api";
 
 type Cite = { index: number; title?: string; file_title?: string; snippet?: string };
@@ -61,8 +61,10 @@ async function loadSessions() {
   sessions.value = data;
 }
 async function openSession(id: string) {
+  if (asking.value) return;
   sessionId.value = id;
   const { data } = await api.get(`/public/consult/sessions/${id}/messages`);
+  if (sessionId.value !== id || asking.value) return;
   messages.value = data.map((row: any) => ({
     role: row.role,
     content: row.content,
@@ -70,15 +72,16 @@ async function openSession(id: string) {
   }));
 }
 function newSession() {
+  if (asking.value) return;
   sessionId.value = "";
   messages.value = [];
 }
 async function ask() {
-  if (!question.value.trim()) return;
+  if (asking.value || !question.value.trim()) return;
   const q = question.value.trim();
   question.value = "";
   messages.value.push({ role: "user", content: q });
-  const assistant: Msg = { role: "assistant", content: "", citations: [] };
+  const assistant = reactive<Msg>({ role: "assistant", content: "", citations: [] });
   messages.value.push(assistant);
   asking.value = true;
   try {
@@ -93,6 +96,7 @@ async function ask() {
       headers,
       body: JSON.stringify({ sessionId: sessionId.value, query: q })
     });
+    if (resp.status === 429) throw new Error("提问过于频繁，请稍后重试");
     if (!resp.ok || !resp.body) throw new Error("问答请求失败");
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
@@ -105,7 +109,7 @@ async function ask() {
       buf = parts.pop() || "";
       for (const part of parts) handleSse(part, assistant);
     }
-    await loadSessions();
+    await loadSessions().catch(() => undefined);
   } catch (err: any) {
     assistant.content = err.message || "问答失败";
   } finally {
@@ -146,8 +150,13 @@ onMounted(async () => {
 .chat-box { min-height: 360px; max-height: 520px; overflow: auto; background: #f7fafb; border-radius: 14px; padding: 14px; }
 .msg { display: flex; margin-bottom: 12px; }
 .msg.user { justify-content: flex-end; }
-.bubble { max-width: 80%; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.bubble { overflow-wrap: anywhere; white-space: pre-wrap; max-width: 80%; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
 .msg.user .bubble { background: #0f766e; color: #fff; }
 .ask-row { display: flex; gap: 8px; margin-top: 12px; }
-@media (max-width: 900px) { .consult-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .consult-grid { grid-template-columns: minmax(0, 1fr); }
+  .consult-grid aside { order: 2; max-height: 250px; overflow: auto; }
+  .consult-page { padding: 12px; }
+  .consult-grid .card { padding: 12px; }
+  .chat-box { min-height: 240px; max-height: 46vh; }
+  .bubble { max-width: 96%; } }
 </style>

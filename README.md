@@ -47,9 +47,9 @@ export ADMIN_PASSWORD=...   # 自行设置，不要提交
 export USER_PASSWORD=...
 mvn spring-boot:run
 
-# RAG。没有模型 Key 时可临时使用模拟推理验证流程
+# RAG。启动前在终端配置下文列出的模型环境变量
 cd ../ai-engine
-export INFERENCE_BACKEND=mock
+export INFERENCE_BACKEND=siliconflow
 export VECTOR_BACKEND=local
 export RAG_INTERNAL_TOKEN=change-me-internal-token
 python -m web.api.rag_app
@@ -80,4 +80,10 @@ cd ai-engine && python -m pytest -q
 cd ../backend && mvn test
 ```
 
-没有真实模型 Key 时，只能验证登录、浏览、筛选、留言、后台维护和模拟推理下的咨询流程。真实 DeepSeek 对话和硅基流动向量/重排需要在配置密钥后另行验证。
+本轮本地回归通过 22 项 Java 测试和 36 项 Python 测试。另用 DeepSeek 对话和硅基流动向量、重排服务核对实际回答。
+
+- 在同一会话查询 2025 年重庆历史类工商管理计划，再追问 2026 年。当前收录记录依次为 109 人和 121 人，核对回答和引用的年份与人数。
+- 查询 2023 年重庆物理类电气类，核对最低分 426 和最低位次 77407。
+- 查询未收录的省份或年份，检查是否提示资料不足、引导留言，并且不附无关引用。
+
+以上数值对应本轮验收时的公开记录。管理员更新数据后以相应年度的实际记录为准。

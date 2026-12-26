@@ -185,7 +185,7 @@ def query(req: QueryRequest):
 
     seed_history(req.session_id, req.history)
     clear_task(req.session_id)
-    create_sse_queue(req.session_id)
+    q = create_sse_queue(req.session_id)
     update_task_status(req.session_id, "processing", True)
 
     init_state = {
@@ -239,16 +239,19 @@ def query(req: QueryRequest):
                 push_to_session(req.session_id, SSEEvent.DELTA, {"delta": message})
                 push_to_session(req.session_id, SSEEvent.ERROR, {"error": message})
             finally:
-                push_to_session(req.session_id, SSEEvent.CLOSE, {})
+                from utils.sse_utils import get_sse_queue, remove_sse_queue
+                q.put({"event": SSEEvent.CLOSE, "data": {}})
+                if get_sse_queue(req.session_id) is q:
+                    remove_sse_queue(req.session_id)
 
         worker = threading.Thread(target=run_graph, daemon=True)
         worker.start()
 
         # 同步生成器：从队列取事件。StreamingResponse 会在线程池里迭代它。
         import queue as queue_mod
-        from utils.sse_utils import get_sse_queue, _sse_pack
+        from utils.sse_utils import _sse_pack
 
-        q = get_sse_queue(req.session_id)
+        sent_final = False
         yield _sse_pack("ready", {"session_id": req.session_id, "mock_mode": health()["mock_mode"]})
         while True:
             try:
@@ -261,6 +264,10 @@ def query(req: QueryRequest):
             data = msg.get("data") or {}
             if event == SSEEvent.CLOSE:
                 break
+            if event == SSEEvent.FINAL:
+                if sent_final:
+                    continue
+                sent_final = True
             yield _sse_pack(event, data)
         worker.join(timeout=5)
 

@@ -114,6 +114,7 @@ public class AdmissionAdminController {
     public Map<String, Object> createPlan(@RequestHeader("X-Role") String role, @RequestHeader("X-Tenant-Id") String tenantId,
                                          @RequestBody PlanBody body) {
         requireAdmin(role);
+        validate(body);
         String id = UUID.randomUUID().toString();
         jdbc.update(
                 "INSERT INTO admission_plan(id, tenant_id, year, province, subject_type, batch_name, major_name, plan_count, duration, tuition, subject_requirement, source_note, source_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -127,6 +128,7 @@ public class AdmissionAdminController {
     public Map<String, Object> updatePlan(@PathVariable String id, @RequestHeader("X-Role") String role,
                                          @RequestHeader("X-Tenant-Id") String tenantId, @RequestBody PlanBody body) {
         requireAdmin(role);
+        validate(body);
         jdbc.update(
                 "UPDATE admission_plan SET year=?, province=?, subject_type=?, batch_name=?, major_name=?, plan_count=?, duration=?, tuition=?, subject_requirement=?, source_note=?, source_url=? WHERE id=? AND tenant_id=? AND deleted=0",
                 body.year(), body.province(), body.subjectType(), body.batchName(), body.majorName(), body.planCount(),
@@ -152,6 +154,7 @@ public class AdmissionAdminController {
     public Map<String, Object> createScore(@RequestHeader("X-Role") String role, @RequestHeader("X-Tenant-Id") String tenantId,
                                           @RequestBody ScoreBody body) {
         requireAdmin(role);
+        validate(body);
         String id = UUID.randomUUID().toString();
         jdbc.update(
                 "INSERT INTO admission_score(id, tenant_id, year, province, subject_type, batch_name, major_name, control_line, max_score, min_score, min_rank, avg_score, source_note, source_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -165,6 +168,7 @@ public class AdmissionAdminController {
     public Map<String, Object> updateScore(@PathVariable String id, @RequestHeader("X-Role") String role,
                                           @RequestHeader("X-Tenant-Id") String tenantId, @RequestBody ScoreBody body) {
         requireAdmin(role);
+        validate(body);
         jdbc.update(
                 "UPDATE admission_score SET year=?, province=?, subject_type=?, batch_name=?, major_name=?, control_line=?, max_score=?, min_score=?, min_rank=?, avg_score=?, source_note=?, source_url=? WHERE id=? AND tenant_id=? AND deleted=0",
                 body.year(), body.province(), body.subjectType(), body.batchName(), body.majorName(), body.controlLine(),
@@ -204,7 +208,7 @@ public class AdmissionAdminController {
         requireAdmin(role);
         jdbc.update(
                 "UPDATE admission_notice SET title=?, category=?, summary=?, content=?, published_at=?, source_note=?, source_url=? WHERE id=? AND tenant_id=? AND deleted=0",
-                body.title(), body.category(), body.summary(), body.content(), parseDate(body.publishedAt()),
+                required(body.title(), "标题"), body.category(), body.summary(), body.content(), parseDate(body.publishedAt()),
                 body.sourceNote(), body.sourceUrl(), id, tenantId);
         return Map.of("updated", true);
     }
@@ -239,7 +243,7 @@ public class AdmissionAdminController {
                                         @RequestHeader("X-Tenant-Id") String tenantId, @RequestBody FaqBody body) {
         requireAdmin(role);
         jdbc.update("UPDATE admission_faq SET category=?, question=?, answer=?, sort_no=? WHERE id=? AND tenant_id=? AND deleted=0",
-                body.category(), body.question(), body.answer(), body.sortNo() == null ? 0 : body.sortNo(), id, tenantId);
+                body.category(), required(body.question(), "问题"), required(body.answer(), "回答"), body.sortNo() == null ? 0 : body.sortNo(), id, tenantId);
         return Map.of("updated", true);
     }
 
@@ -289,6 +293,28 @@ public class AdmissionAdminController {
         }
     }
 
+    private void validate(PlanBody body) {
+        required(body.province(), "省份");
+        required(body.subjectType(), "科类");
+        required(body.majorName(), "专业");
+        if (body.year() == null || body.year() < 1900 || body.year() > 2100)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "年份无效");
+        if (body.planCount() == null || body.planCount() < 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "计划人数不能留空或小于零");
+    }
+
+    private void validate(ScoreBody body) {
+        required(body.province(), "省份");
+        required(body.subjectType(), "科类");
+        required(body.majorName(), "专业");
+        if (body.year() == null || body.year() < 1900 || body.year() > 2100)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "年份无效");
+        if ((body.minRank() != null && body.minRank() < 1)
+                || (body.minScore() != null && body.minScore() < 0)
+                || (body.minScore() != null && body.maxScore() != null && body.minScore() > body.maxScore()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请核对分数和位次");
+    }
+
     private String required(String value, String label) {
         if (value == null || value.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "不能为空");
@@ -300,6 +326,10 @@ public class AdmissionAdminController {
         if (value == null || value.isBlank()) {
             return Date.valueOf(LocalDate.now());
         }
-        return Date.valueOf(value.substring(0, 10));
+        try {
+            return Date.valueOf(LocalDate.parse(value.trim()));
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "发布日期应为有效的年-月-日");
+        }
     }
 }

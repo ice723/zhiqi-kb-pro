@@ -34,7 +34,8 @@ public class AdmissionDataInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
         ensureDocumentCategoryColumn();
-        if (count("admission_major") == 0) {
+        boolean initialMajors = count("admission_major") == 0;
+        if (initialMajors) {
             seedMajors();
         }
         if (count("admission_plan") == 0) {
@@ -43,7 +44,7 @@ public class AdmissionDataInitializer implements ApplicationRunner {
         if (count("admission_score") == 0) {
             seedScores();
         }
-        markHotMajors();
+        if (initialMajors) markHotMajors();
         seedProfile();
         seedNotices();
         seedFaqs();

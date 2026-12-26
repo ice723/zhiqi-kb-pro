@@ -104,3 +104,27 @@ def test_display_title_combines_file_and_section():
     assert c["title"] == "员工手册 · 年假"
     c = citations_from_docs([{"content": "x", "title": "# 员工手册（虚构）", "file_title": "员工手册（虚构）"}])[0]
     assert c["title"] == "员工手册（虚构）"
+
+
+def test_admission_records_are_numbered_separately():
+    from utils.evidence_guard import structured_sources
+    facts = ("结构化招生计划（来自业务库准确数字）：\n"
+             "- 2025年 重庆 历史类 工商管理：计划 109 人\n"
+             "结构化历年分数（来自业务库准确数字）：\n"
+             "- 2023年 重庆 物理类 电气类：最低分 426，最低位次 77407")
+    rows = structured_sources(facts)
+    plan, = select_citations("109 人 [1]", rows)
+    score, = select_citations("426 分 [2]", rows)
+    assert plan["title"] == "招生计划" and "109 人" in plan["snippet"]
+    assert score["title"] == "历年分数" and "77407" in score["snippet"]
+
+
+def test_missing_admission_records_are_not_sources():
+    from utils.evidence_guard import structured_sources
+    assert not structured_sources("结构化招生计划：当前条件下没有收录对应计划人数。")
+
+
+def test_unavailable_region_does_not_cite_a_different_region():
+    from utils.evidence_guard import structured_sources
+    rows = structured_sources("结构化招生计划：\n- 2025年 河南 历史类 工商管理：计划 5 人")
+    assert select_citations("未收录北京的计划，请留言。", rows) == []

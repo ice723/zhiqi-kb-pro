@@ -181,7 +181,7 @@ public class AdmissionPublicController {
                     AdmissionSupport.TENANT_ID, userId);
         }
         return jdbc.queryForList(
-                "SELECT id, title, content, status, reply_content, replied_at, created_at, contact_name FROM admission_message WHERE tenant_id=? AND guest_id=? ORDER BY created_at DESC",
+                "SELECT id, title, content, status, reply_content, replied_at, created_at, contact_name FROM admission_message WHERE tenant_id=? AND user_id IS NULL AND guest_id=? ORDER BY created_at DESC",
                 AdmissionSupport.TENANT_ID, guestId);
     }
 

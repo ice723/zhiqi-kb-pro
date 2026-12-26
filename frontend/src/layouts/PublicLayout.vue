@@ -36,19 +36,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { ref } from "vue";
 
-const router = useRouter();
-const token = computed(() => localStorage.getItem("token"));
-const role = computed(() => localStorage.getItem("role"));
+const token = ref(localStorage.getItem("token"));
+const role = ref(localStorage.getItem("role"));
 
 function logout() {
   localStorage.removeItem("token");
   localStorage.removeItem("displayName");
   localStorage.removeItem("role");
   localStorage.removeItem("tenantId");
-  router.push("/");
+  token.value = role.value = null;
+  window.location.replace("/");
 }
 </script>
 
@@ -73,6 +72,12 @@ nav a.router-link-active { color: #fff; }
 main { flex: 1; }
 .footer { padding: 20px; text-align: center; color: #6b7c8a; font-size: 13px; }
 @media (max-width: 900px) {
-  .topbar-inner { flex-direction: column; align-items: flex-start; }
+  .topbar-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; justify-content: space-between; }
+  .brand { min-width: 0; }
+  .brand small { display: none; }
+  .actions { font-size: 13px; gap: 8px; }
+  nav { flex: 0 0 100%; order: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  nav a { text-align: center; font-size: 13px; padding: 5px 0; border-radius: 6px; }
+  nav a.router-link-active { background: #176a64; }
 }
 </style>

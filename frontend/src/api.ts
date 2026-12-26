@@ -4,8 +4,8 @@ const api = axios.create({ baseURL: "/api" });
 
 function guestId() {
   let id = localStorage.getItem("guestId");
-  if (!id) {
-    id = "guest-" + Math.random().toString(16).slice(2) + Date.now().toString(16);
+  if (!id || !/^guest-[a-fA-F0-9-]{12,56}$/.test(id)) {
+    id = "guest-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
     localStorage.setItem("guestId", id);
   }
   return id;

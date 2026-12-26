@@ -8,7 +8,7 @@ from processor.query_processor.state import QueryGraphState
 from utils.llm_utils import get_llm_client
 from utils.minio_utils import rewrite_minio_url
 from utils.history_store import save_chat_message
-from utils.evidence_guard import citations_from_docs, evidence_is_weak, select_citations, REFUSAL_TEXT
+from utils.evidence_guard import citations_from_docs, evidence_is_weak, select_citations, structured_sources, REFUSAL_TEXT
 from utils.llm_errors import EMPTY_ANSWER_TEXT, friendly_llm_error
 from utils.sse_utils import push_to_session, SSEEvent
 from utils.task_utils import set_task_result, add_done_task
@@ -57,8 +57,11 @@ class NodeAnswerOutput(NodeBase):
         if not answer_exists:
             docs = state.get("reranked_docs") or []
             structured_facts = (state.get("structured_facts") or "").strip()
-            has_structured = bool(structured_facts) and "没有收录" not in structured_facts
-            if evidence_is_weak(docs) and not has_structured:
+            # 业务查询命中时直接引用相应记录，避免引用相似但不同年份或类别的文档。
+            if structured_facts:
+                docs = structured_sources(structured_facts)
+                state["reranked_docs"] = docs
+            if not docs or (not structured_facts and evidence_is_weak(docs)):
                 state["answer"] = REFUSAL_TEXT
                 state["citations"] = []
                 state["refused"] = True
@@ -83,6 +86,11 @@ class NodeAnswerOutput(NodeBase):
         ]
         # 拒答或生成失败时引用必须为空。原来用 or 判断，空列表会被当成"没有引用"，
         # 又把重排结果补成引用，导致拒答下面仍显示资料来源。
+        answer_text = state.get("answer") or ""
+        if not re.search(r"\[\d+\]", answer_text) and re.search(
+            r"未收录|没有收录|未查询到|暂无相关|未找到相关", answer_text
+        ):
+            state["refused"] = True
         if state.get("refused") or state.get("answer_failed"):
             citations = []
         else:

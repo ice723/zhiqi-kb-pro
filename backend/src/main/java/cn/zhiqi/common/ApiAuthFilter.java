@@ -65,10 +65,16 @@ public class ApiAuthFilter extends OncePerRequestFilter {
                 if (publicPath) {
                     HeaderRequestWrapper wrapped = new HeaderRequestWrapper(request);
                     String guestId = request.getHeader("X-Guest-Id");
-                    if (guestId == null || guestId.isBlank()) {
-                        guestId = "guest-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+                    if (guestId == null || !guestId.matches("guest-[a-fA-F0-9-]{12,56}")) {
+                        guestId = "guest-" + UUID.randomUUID().toString().replace("-", "").substring(0, 32);
                     }
                     wrapped.putHeader("X-Guest-Id", guestId);
+                    wrapped.putHeader("X-User-Id", "");
+                    wrapped.putHeader("X-Username", "");
+                    if (path.equals("/api/public/consult/stream") && !allow("guest:" + guestId)) {
+                        response.setStatus(429);
+                        return;
+                    }
                     wrapped.putHeader("X-Tenant-Id", "tenant-a");
                     wrapped.putHeader("X-Role", "GUEST");
                     wrapped.putHeader(TraceContext.HEADER, traceId);
@@ -97,6 +103,7 @@ public class ApiAuthFilter extends OncePerRequestFilter {
 
             HeaderRequestWrapper wrapped = new HeaderRequestWrapper(request);
             wrapped.putHeader("X-User-Id", userId);
+            wrapped.putHeader("X-Guest-Id", "");
             wrapped.putHeader("X-Tenant-Id", String.valueOf(claims.get("tenantId")));
             wrapped.putHeader("X-Username", String.valueOf(claims.get("username")));
             wrapped.putHeader("X-Role", String.valueOf(claims.get("role")));

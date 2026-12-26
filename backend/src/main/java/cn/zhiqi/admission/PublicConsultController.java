@@ -71,13 +71,18 @@ public class PublicConsultController {
             @RequestHeader(value = "X-Guest-Id", required = false) String guestId,
             @RequestHeader(value = "X-Tenant-Id", required = false) String tenantId
     ) {
+        if (req == null || req.query() == null || req.query().isBlank() || req.query().length() > 2000) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "请输入 1 至 2000 个字符的问题");
+        }
         String owner = ownerId(userId, guestId);
-        String tenant = tenantId == null || tenantId.isBlank() ? AdmissionSupport.TENANT_ID : tenantId;
+        String tenant = AdmissionSupport.TENANT_ID;
         String sessionId = req.sessionId();
         if (sessionId == null || sessionId.isBlank()) {
             sessionId = UUID.randomUUID().toString();
             jdbc.update("INSERT INTO chat_session(id, tenant_id, user_id, kb_id, title) VALUES (?,?,?,?,?)",
-                    sessionId, tenant, owner, AdmissionSupport.KB_ID, req.query());
+                    sessionId, tenant, owner, AdmissionSupport.KB_ID, req.query().codePoints().limit(100).collect(
+                            StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString());
         } else {
             assertOwner(owner, sessionId);
         }
@@ -89,7 +94,8 @@ public class PublicConsultController {
         for (Map<String, Object> row : historyRows) {
             history.add(Map.of("role", row.get("role"), "text", row.get("content")));
         }
-        String facts = structuredFactService.lookup(tenant, req.query());
+        String resolvedQuery = structuredFactService.resolveYearFollowup(req.query(), history);
+        String facts = structuredFactService.lookup(tenant, resolvedQuery);
         SseEmitter emitter = new SseEmitter(180_000L);
         String finalSessionId = sessionId;
         String traceId = TraceContext.get();
@@ -100,7 +106,7 @@ public class PublicConsultController {
             try {
                 emitter.send(SseEmitter.event().data("{\"session_id\":\"" + finalSessionId + "\"}"));
                 Iterable<String> chunks = ragClient.streamQuery(Map.of(
-                        "query", req.query(),
+                        "query", resolvedQuery,
                         "session_id", finalSessionId,
                         "tenant_id", tenant,
                         "kb_ids", List.of(AdmissionSupport.KB_ID),
@@ -131,7 +137,7 @@ public class PublicConsultController {
                 emitter.complete();
             } catch (Exception ex) {
                 try {
-                    emitter.send(SseEmitter.event().name("error").data(ex.getMessage() == null ? "问答失败" : ex.getMessage()));
+                    emitter.send(SseEmitter.event().name("error").data("{\"error\":\"咨询服务暂时不可用，请稍后再试\"}"));
                 } catch (IOException ignored) {
                 }
                 emitter.completeWithError(ex);

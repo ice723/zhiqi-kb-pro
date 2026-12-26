@@ -40,4 +40,18 @@ class StructuredFactServiceTest {
         String facts = service.lookup("tenant-a", "2025年重庆物理类计算机科学与技术最低分");
         assertTrue(facts.contains("454"));
     }
+
+    @Test
+    void unavailableProvinceMustNotReturnOtherProvince() {
+        assertTrue(service.lookup("tenant-a","2026年北京物理类计算机科学与技术计划人数是多少").contains("没有收录"));
+    }
+
+    @Test
+    void followupOnlyChangesTheYear() {
+        var history = java.util.List.of(java.util.Map.<String,Object>of("role","user",
+                "text","2025年重庆物理类计算机科学与技术计划人数是多少"));
+        var query = service.resolveYearFollowup("那2026年呢？",history);
+        assertTrue(service.lookup("tenant-a",query).contains("425"));
+        assertTrue(service.resolveYearFollowup("2026年学费呢？",history).equals("2026年学费呢？"));
+    }
 }
